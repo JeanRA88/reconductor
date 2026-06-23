@@ -18,6 +18,14 @@ penetration-testing methodology as data and turns a scan into a prioritized,
 It runs on the **Python standard library alone — zero runtime dependencies** —
 so it works the moment you clone it, with or without nmap installed.
 
+## Demo
+
+![reconductor demo](docs/demo.svg)
+
+*A side-effect-free `--dry-run` preview, then a real scan that fingerprints a web
+service and recommends **WordPress-specific** next steps — chosen from what it
+actually found, not just the port number.*
+
 ---
 
 ## Why it exists

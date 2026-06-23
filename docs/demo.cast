@@ -1,0 +1,11 @@
+{"version": 2, "width": 80, "height": 24, "timestamp": 1782253435, "idle_time_limit": 2.0, "env": {"SHELL": "/bin/zsh", "TERM": "xterm-256color"}}
+[1.026837, "o", "\u001b[3J\u001b[H\u001b[2J"]
+[1.435512, "o", "$ reconductor scan 127.0.0.1 --dry-run -p 80,443,8088\r\n"]
+[1.513786, "o", "reconductor — dry run (no packets sent)\r\n\r\n  backend         : builtin (nmap available: False)\r\n  authorized      : False\r\n  scope           : 127.0.0.1\r\n  targets         : 1 (sample: 127.0.0.1)\r\n  ports           : 3\r\n  http enrichment : True\r\n  tls enrichment  : True\r\n  command         : (builtin asyncio TCP-connect scanner — no external command)\r\n\r\n  safety:\r\n    - No exploitation, brute force, or write operations are performed.\r\n    - Service enrichment is a single HTTP GET / TLS handshake per service.\r\n    - Recommendations are printed as guidance; reconductor never runs them.\r\n"]
+[3.532946, "o", "\r\n$ reconductor scan 127.0.0.1 --authorize --builtin -p 8088\r\n"]
+[3.616563, "o", "[*] scanning 1 target(s) on 1 ports via builtin\r\n"]
+[4.618584, "o", "[*] 1 host(s) responded\r\n[*] enriching HTTP/TLS services\r\n"]
+[4.634815, "o", "[+] generated 6 recommendations\r\n"]
+[4.636036, "o", "\r\n=== 127.0.0.1 — 1 open port(s) ===\r\n"]
+[4.636082, "o", "     8088/tcp  http\r\n    next steps:\r\n      [HIGH] Fingerprint the web stack and read the obvious files\r\n      [HIGH] Content-discover directories and files\r\n"]
+[4.636094, "o", "      [HIGH] WordPress detected — enumerate plugins, themes and users\r\n      [MED ] Run a full TCP port sweep to catch services on high ports\r\n      [MED ] Run a baseline web vulnerability scan\r\n\r\n[+] wrote ./reconductor-report.md\r\n"]
