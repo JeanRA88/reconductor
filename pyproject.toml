@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reconductor"
+dynamic = ["version"]
+description = "Methodology-aware reconnaissance orchestrator: scans authorized targets and recommends the next steps, mapped to MITRE ATT&CK."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Jean Romero" }]
+keywords = [
+    "security", "pentest", "penetration-testing", "reconnaissance",
+    "oscp", "mitre-attack", "infosec", "red-team", "enumeration",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+dependencies = []  # pure standard library — nothing to install
+
+[project.urls]
+Homepage = "https://github.com/JeanRA88/reconductor"
+Repository = "https://github.com/JeanRA88/reconductor"
+Issues = "https://github.com/JeanRA88/reconductor/issues"
+
+[project.scripts]
+reconductor = "reconductor.cli:main"
+
+[project.optional-dependencies]
+# Upper bounds keep CI reproducible: ruff/mypy add rules between releases, so an
+# unbounded floor lets a green build flip red with no code change. Bump these
+# deliberately when adopting a newer toolchain.
+dev = ["pytest>=7.0,<10", "ruff>=0.4,<0.16", "mypy>=1.8,<2.2"]
+
+[tool.hatch.version]
+path = "reconductor/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["reconductor"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM"]
+# Long lines are confined to the knowledge-base data tables, where wrapping hurts
+# readability more than it helps.
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

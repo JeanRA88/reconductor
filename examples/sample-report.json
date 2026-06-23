@@ -1,0 +1,443 @@
+{
+  "scope": [
+    "10.10.10.0/24"
+  ],
+  "hosts": [
+    {
+      "address": "10.10.10.5",
+      "hostname": "dc01.corp.local",
+      "is_up": true,
+      "os_guess": "Microsoft Windows Server 2019",
+      "ports": [
+        {
+          "number": 22,
+          "protocol": "tcp",
+          "state": "open",
+          "service_name": "ssh",
+          "product": "OpenSSH",
+          "version": "8.2p1 Ubuntu",
+          "banner": "",
+          "tunnel": "",
+          "web": null,
+          "tls": null
+        },
+        {
+          "number": 80,
+          "protocol": "tcp",
+          "state": "open",
+          "service_name": "http",
+          "product": "Apache httpd",
+          "version": "2.4.41",
+          "banner": "",
+          "tunnel": "",
+          "web": {
+            "url": "http://10.10.10.5:80/",
+            "status_code": 200,
+            "title": "Corp Intranet \u2014 Sign In",
+            "server": "Apache/2.4.41 (Ubuntu)",
+            "technologies": [
+              "Apache/2.4.41 (Ubuntu)",
+              "PHP/7.4.3"
+            ],
+            "interesting_headers": {
+              "server": "Apache/2.4.41 (Ubuntu)",
+              "x-powered-by": "PHP/7.4.3"
+            },
+            "redirect_location": "",
+            "tls_verified": null
+          },
+          "tls": null
+        },
+        {
+          "number": 443,
+          "protocol": "tcp",
+          "state": "open",
+          "service_name": "https",
+          "product": "Apache httpd",
+          "version": "2.4.41",
+          "banner": "",
+          "tunnel": "ssl",
+          "web": null,
+          "tls": {
+            "subject": "dc01.corp.local",
+            "issuer": "corp.local Internal CA",
+            "not_before": "",
+            "not_after": "2027-01-01 00:00:00",
+            "subject_alt_names": [
+              "dc01.corp.local",
+              "corp.local"
+            ],
+            "version": "TLSv1.3"
+          }
+        },
+        {
+          "number": 88,
+          "protocol": "tcp",
+          "state": "open",
+          "service_name": "kerberos",
+          "product": "",
+          "version": "",
+          "banner": "",
+          "tunnel": "",
+          "web": null,
+          "tls": null
+        },
+        {
+          "number": 389,
+          "protocol": "tcp",
+          "state": "open",
+          "service_name": "ldap",
+          "product": "",
+          "version": "",
+          "banner": "",
+          "tunnel": "",
+          "web": null,
+          "tls": null
+        },
+        {
+          "number": 445,
+          "protocol": "tcp",
+          "state": "open",
+          "service_name": "microsoft-ds",
+          "product": "",
+          "version": "",
+          "banner": "",
+          "tunnel": "",
+          "web": null,
+          "tls": null
+        },
+        {
+          "number": 3389,
+          "protocol": "tcp",
+          "state": "open",
+          "service_name": "ms-wbt-server",
+          "product": "",
+          "version": "",
+          "banner": "",
+          "tunnel": "",
+          "web": null,
+          "tls": null
+        }
+      ],
+      "recommendations": [
+        {
+          "title": "Enumerate SMB shares, users and OS over null/guest session",
+          "rationale": "SMB is the richest enumeration surface on Windows: shares, users, password policy and OS build often leak without creds.",
+          "phase": "Enumeration",
+          "priority": 4,
+          "commands": [
+            "enum4linux-ng -A 10.10.10.5",
+            "smbclient -L //10.10.10.5/ -N",
+            "smbmap -H 10.10.10.5 -u guest -p ''",
+            "nmap -p 445 --script smb-os-discovery,smb-enum-shares,smb-enum-users 10.10.10.5"
+          ],
+          "attack_techniques": [
+            "T1135",
+            "T1087.002"
+          ],
+          "references": [],
+          "port": 445,
+          "tags": []
+        },
+        {
+          "title": "Fingerprint the web stack and read the obvious files",
+          "rationale": "Server, framework and CMS dictate the whole web attack path. robots.txt, sitemap and source comments are free intel.",
+          "phase": "Enumeration",
+          "priority": 3,
+          "commands": [
+            "whatweb http://10.10.10.5:80",
+            "curl -ski http://10.10.10.5:80/robots.txt",
+            "curl -ski http://10.10.10.5:80/ | head -n 40"
+          ],
+          "attack_techniques": [
+            "T1595.002"
+          ],
+          "references": [],
+          "port": 80,
+          "tags": []
+        },
+        {
+          "title": "Content-discover directories and files",
+          "rationale": "Hidden endpoints (admin panels, backups, API routes) are where most web footholds start. Use a wordlist appropriate to the detected stack and extensions.",
+          "phase": "Enumeration",
+          "priority": 3,
+          "commands": [
+            "feroxbuster -u http://10.10.10.5:80 -w /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt",
+            "gobuster dir -u http://10.10.10.5:80 -w /usr/share/wordlists/dirb/common.txt -x php,txt,html"
+          ],
+          "attack_techniques": [
+            "T1595.003"
+          ],
+          "references": [],
+          "port": 80,
+          "tags": []
+        },
+        {
+          "title": "Query LDAP for the naming context and accounts",
+          "rationale": "Anonymous LDAP binds frequently disclose the domain structure and user objects \u2014 high-value AD enumeration.",
+          "phase": "Enumeration",
+          "priority": 3,
+          "commands": [
+            "ldapsearch -x -H ldap://10.10.10.5 -s base namingcontexts",
+            "ldapsearch -x -H ldap://10.10.10.5 -b '<base-dn>' '(objectClass=user)'",
+            "nmap -p 389 --script ldap-rootdse,ldap-search 10.10.10.5"
+          ],
+          "attack_techniques": [
+            "T1087.002",
+            "T1018"
+          ],
+          "references": [],
+          "port": 389,
+          "tags": []
+        },
+        {
+          "title": "Fingerprint the web stack and read the obvious files",
+          "rationale": "Server, framework and CMS dictate the whole web attack path. robots.txt, sitemap and source comments are free intel.",
+          "phase": "Enumeration",
+          "priority": 3,
+          "commands": [
+            "whatweb https://10.10.10.5:443",
+            "curl -ski https://10.10.10.5:443/robots.txt",
+            "curl -ski https://10.10.10.5:443/ | head -n 40"
+          ],
+          "attack_techniques": [
+            "T1595.002"
+          ],
+          "references": [],
+          "port": 443,
+          "tags": []
+        },
+        {
+          "title": "Content-discover directories and files",
+          "rationale": "Hidden endpoints (admin panels, backups, API routes) are where most web footholds start. Use a wordlist appropriate to the detected stack and extensions.",
+          "phase": "Enumeration",
+          "priority": 3,
+          "commands": [
+            "feroxbuster -u https://10.10.10.5:443 -w /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt",
+            "gobuster dir -u https://10.10.10.5:443 -w /usr/share/wordlists/dirb/common.txt -x php,txt,html"
+          ],
+          "attack_techniques": [
+            "T1595.003"
+          ],
+          "references": [],
+          "port": 443,
+          "tags": []
+        },
+        {
+          "title": "Check for MS17-010 (EternalBlue) and other SMB CVEs",
+          "rationale": "Unpatched SMBv1 (MS17-010) is a reliable remote-code path and a classic OSCP win; verify before exploiting.",
+          "phase": "Initial Access",
+          "priority": 3,
+          "commands": [
+            "nmap -p 445 --script smb-vuln-ms17-010,smb-vuln-cve-2017-7494 10.10.10.5"
+          ],
+          "attack_techniques": [
+            "T1210",
+            "T1190"
+          ],
+          "references": [
+            "CVE-2017-0144 (MS17-010)"
+          ],
+          "port": 445,
+          "tags": []
+        },
+        {
+          "title": "Kerberos is present \u2014 treat this host as a Domain Controller",
+          "rationale": "Port 88 strongly implies AD. AS-REP roasting needs no creds; Kerberoasting needs any domain account. Enumerate users first.",
+          "phase": "Credential Access",
+          "priority": 3,
+          "commands": [
+            "impacket-GetNPUsers <domain>/ -dc-ip 10.10.10.5 -usersfile users.txt -no-pass",
+            "impacket-GetUserSPNs <domain>/<user>:<pass> -dc-ip 10.10.10.5 -request",
+            "kerbrute userenum -d <domain> --dc 10.10.10.5 users.txt"
+          ],
+          "attack_techniques": [
+            "T1558.004",
+            "T1558.003"
+          ],
+          "references": [],
+          "port": 88,
+          "tags": []
+        },
+        {
+          "title": "Run a full TCP port sweep to catch services on high ports",
+          "rationale": "The default scan covers common ports only. A full 1-65535 sweep catches dev servers, custom apps and backdoors hiding on high ports \u2014 a step that wins boxes people otherwise miss.",
+          "phase": "Reconnaissance",
+          "priority": 2,
+          "commands": [
+            "nmap -p- --min-rate 2000 -T4 10.10.10.5 -oN 10.10.10.5-allports.txt",
+            "nmap -p <new-ports> -sCV 10.10.10.5      # version-scan anything new"
+          ],
+          "attack_techniques": [
+            "T1046",
+            "T1595.001"
+          ],
+          "references": [],
+          "port": null,
+          "tags": []
+        },
+        {
+          "title": "Enumerate SSH auth methods and host key",
+          "rationale": "Auth methods reveal whether password login is even possible; the version hints at the OS/distro and any CVEs.",
+          "phase": "Enumeration",
+          "priority": 2,
+          "commands": [
+            "nmap -p 22 --script ssh-auth-methods,ssh2-enum-algos,ssh-hostkey 10.10.10.5",
+            "ssh -v 10.10.10.5 -p 22"
+          ],
+          "attack_techniques": [
+            "T1021.004"
+          ],
+          "references": [],
+          "port": 22,
+          "tags": []
+        },
+        {
+          "title": "Run a baseline web vulnerability scan",
+          "rationale": "A quick nikto pass surfaces dangerous defaults, outdated components and known-vulnerable paths to triage by hand.",
+          "phase": "Enumeration",
+          "priority": 2,
+          "commands": [
+            "nikto -h http://10.10.10.5:80"
+          ],
+          "attack_techniques": [
+            "T1595.002",
+            "T1190"
+          ],
+          "references": [],
+          "port": 80,
+          "tags": []
+        },
+        {
+          "title": "Run a baseline web vulnerability scan",
+          "rationale": "A quick nikto pass surfaces dangerous defaults, outdated components and known-vulnerable paths to triage by hand.",
+          "phase": "Enumeration",
+          "priority": 2,
+          "commands": [
+            "nikto -h https://10.10.10.5:443"
+          ],
+          "attack_techniques": [
+            "T1595.002",
+            "T1190"
+          ],
+          "references": [],
+          "port": 443,
+          "tags": []
+        },
+        {
+          "title": "Enumerate RDP security settings and CVE exposure",
+          "rationale": "NLA status and patch level matter; BlueKeep (CVE-2019-0708) is wormable RCE on old Windows. With creds, RDP is lateral movement.",
+          "phase": "Enumeration",
+          "priority": 2,
+          "commands": [
+            "nmap -p 3389 --script rdp-ntlm-info,rdp-enum-encryption 10.10.10.5",
+            "xfreerdp /v:10.10.10.5 /u:<user> /p:<pass> +clipboard"
+          ],
+          "attack_techniques": [
+            "T1021.001"
+          ],
+          "references": [
+            "CVE-2019-0708 (BlueKeep)"
+          ],
+          "port": 3389,
+          "tags": []
+        },
+        {
+          "title": "Search for known exploits in OpenSSH 8.2p1",
+          "rationale": "Service detection pinned an exact product and version, which maps directly to public CVEs and PoCs. Confirm the version, then check the exploit databases before assuming it is vulnerable.",
+          "phase": "Initial Access",
+          "priority": 2,
+          "commands": [
+            "searchsploit OpenSSH 8.2p1",
+            "# also check NVD / Exploit-DB for: OpenSSH 8.2p1"
+          ],
+          "attack_techniques": [
+            "T1190"
+          ],
+          "references": [],
+          "port": 22,
+          "tags": [
+            "evidence-driven"
+          ]
+        },
+        {
+          "title": "Search for known exploits in Apache httpd 2.4.41",
+          "rationale": "Service detection pinned an exact product and version, which maps directly to public CVEs and PoCs. Confirm the version, then check the exploit databases before assuming it is vulnerable.",
+          "phase": "Initial Access",
+          "priority": 2,
+          "commands": [
+            "searchsploit Apache httpd 2.4.41",
+            "# also check NVD / Exploit-DB for: Apache httpd 2.4.41"
+          ],
+          "attack_techniques": [
+            "T1190"
+          ],
+          "references": [],
+          "port": 80,
+          "tags": [
+            "evidence-driven"
+          ]
+        },
+        {
+          "title": "Search for known exploits in Apache httpd 2.4.41",
+          "rationale": "Service detection pinned an exact product and version, which maps directly to public CVEs and PoCs. Confirm the version, then check the exploit databases before assuming it is vulnerable.",
+          "phase": "Initial Access",
+          "priority": 2,
+          "commands": [
+            "searchsploit Apache httpd 2.4.41",
+            "# also check NVD / Exploit-DB for: Apache httpd 2.4.41"
+          ],
+          "attack_techniques": [
+            "T1190"
+          ],
+          "references": [],
+          "port": 443,
+          "tags": [
+            "evidence-driven"
+          ]
+        },
+        {
+          "title": "Scan top UDP ports",
+          "rationale": "UDP services (SNMP, DNS, TFTP, IKE, NFS) are easy to forget and often less hardened than their TCP neighbours.",
+          "phase": "Reconnaissance",
+          "priority": 1,
+          "commands": [
+            "sudo nmap -sU --top-ports 50 -T4 10.10.10.5"
+          ],
+          "attack_techniques": [
+            "T1046"
+          ],
+          "references": [],
+          "port": null,
+          "tags": []
+        },
+        {
+          "title": "Password-guess only with discovered/known credentials",
+          "rationale": "If you have harvested usernames or a credential set, a controlled guess is in scope; avoid blind internet brute force.",
+          "phase": "Credential Access",
+          "priority": 1,
+          "commands": [
+            "hydra -L users.txt -P pass.txt ssh://10.10.10.5:22 -t 4 -f"
+          ],
+          "attack_techniques": [
+            "T1110.001",
+            "T1021.004"
+          ],
+          "references": [],
+          "port": 22,
+          "tags": []
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "tool_version": "0.1.0",
+    "scanner_backend": "nmap",
+    "nmap_version": "Nmap version 7.94",
+    "started_at": "2026-06-23T10:00:00-05:00",
+    "finished_at": "2026-06-23T10:01:12-05:00",
+    "duration_seconds": 72.4,
+    "authorized": true,
+    "command_line": ""
+  }
+}
